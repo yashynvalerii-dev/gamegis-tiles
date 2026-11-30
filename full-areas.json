@@ -43,7 +43,8 @@
   "orders": [
     {
       "orderId": "ocac5743989",
-      "status": "ACCEPTED"
+      "status": "READY",
+      "areaId": "geraaue-0_55km2"
     }
   ],
   "lands": [
