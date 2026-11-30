@@ -25,9 +25,26 @@
         "east": 13.12284
       },
       "addedOn": "2026-11-19"
+    },
+    {
+      "orderId": "ocac5743989",
+      "extract": "europe/germany/thueringen",
+      "bbox": {
+        "south": 51.0071,
+        "west": 10.9963,
+        "north": 51.0124,
+        "east": 11.0097
+      },
+      "addedOn": "2026-11-30",
+      "frozen": true
     }
   ],
-  "orders": [],
+  "orders": [
+    {
+      "orderId": "ocac5743989",
+      "status": "ACCEPTED"
+    }
+  ],
   "lands": [
     {
       "extract": "africa/canary-islands",
