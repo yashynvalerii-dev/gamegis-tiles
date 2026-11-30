@@ -26,5 +26,15 @@
       },
       "addedOn": "2026-11-19"
     }
-  ]
+  ],
+  "orders": [
+    {
+      "orderId": "oa648080050",
+      "status": "NEEDS_OWNER",
+      "reason": [
+        "NEW_LAND"
+      ]
+    }
+  ],
+  "lands": []
 }
