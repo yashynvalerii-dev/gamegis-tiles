@@ -104,9 +104,22 @@ export function chooseExtractForBox(index, b) {
   return chooseExtractForPoints(index, lats.flatMap(lat => lons.map(lon => ({lat, lon}))));
 }
 
+/**
+ * Canonical extract path from an index pbf URL. Geofabrik moved files into per-region folders (seen 2026-11-30):
+ * ".../europe/germany/thueringen/thueringen-latest.osm.pbf" — both layouts give "europe/germany/thueringen"
+ * (old URLs redirect to the new ones; the fallback servers know the canonical names).
+ */
+export function extractFromUrl(url) {
+  const m = String(url ?? '').match(/^https:\/\/download\.geofabrik\.de\/(.+)-latest\.osm\.pbf$/);
+  if (!m) return null;
+  const parts = m[1].split('/');
+  if (parts.length >= 2 && parts.at(-1) === parts.at(-2)) parts.pop();   // new layout: <region>/<region>
+  return parts.join('/');
+}
+
 /** Bounding box of an extract's outline in the index, or null. */
 export function extractBox(index, extract) {
-  const f = (index.features ?? []).find(x => x.properties?.urls?.pbf === `https://download.geofabrik.de/${extract}-latest.osm.pbf`);
+  const f = (index.features ?? []).find(x => extractFromUrl(x.properties?.urls?.pbf) === extract);
   if (!f?.geometry) return null;
   const pts = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).flatMap(p => p[0]);
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -118,13 +131,13 @@ function chooseExtractForPoints(index, pts) {
   for (const f of index.features ?? []) {
     const pbf = f.properties?.urls?.pbf;
     if (!pbf || !f.geometry) continue;
-    const m = pbf.match(/^https:\/\/download\.geofabrik\.de\/(.+)-latest\.osm\.pbf$/);
-    if (!m) continue;
+    const path = extractFromUrl(pbf);
+    if (!path) continue;
     // Never a whole continent (africa, europe, ...: many GB). 2026-11-13: a point at sea fell into "africa".
-    if (!m[1].includes('/')) continue;
+    if (!path.includes('/')) continue;
     if (!pts.every(p => geometryContains(f.geometry, p.lon, p.lat))) continue;
     const area = bboxArea(f.geometry);
-    if (!best || area < best.area) best = {extract: m[1], area, name: f.properties.name};
+    if (!best || area < best.area) best = {extract: path, area, name: f.properties.name};
   }
   return best && {extract: best.extract, name: best.name};
 }
