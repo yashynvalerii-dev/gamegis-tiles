@@ -17,10 +17,12 @@ import {gzipSync} from 'node:zlib';
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {scanPbf} from '../providers/pbfReader.js';
+import {namedOutlines, placeName, fullAreaId} from './fullAreaName.js';
 
 export const FULL_FORMAT = 'GAMEGIS_FULL_AREA_V1';
 export const FULL_VERSION = 1;
-export const MAX_FULL_AREA_KM2 = 9;   // ~3 x 3 km: full data is heavy; bigger areas are split by the orderer
+export const MAX_FULL_AREA_KM2 = 9;
+export const MAX_ORDERED_KM2 = 25;   // owner-approved orders (src/requests/fullOrders.js MAX_KM2)   // ~3 x 3 km: full data is heavy; bigger areas are split by the orderer
 const LICENSE = 'ODbL 1.0 — © OpenStreetMap contributors';
 
 const inBox = (b, lat, lon) => lat >= b.south && lat <= b.north && lon >= b.west && lon <= b.east;
@@ -97,22 +99,26 @@ export function fullElements({coords, tagged, ways, relations}) {
  * Builds one full area from a local extract into outDir/full/<id>.json.gz. boundary (from the extract's .poly) must
  * contain the whole box, otherwise the data could be cut and the area is refused. Returns the manifest entry.
  */
-export function exportFullArea(def, pbfPath, {outDir, boundary = null, onProgress = () => {}} = {}) {
+export function exportFullArea(def, pbfPath, {outDir, boundary = null, onProgress = () => {}, taken = new Set()} = {}) {
   const b = def.bbox;
-  if (!b || !(b.south < b.north && b.west < b.east)) throw new Error(`${def.id}: bbox {south, west, north, east} required`);
-  if (boxAreaKm2(b) > MAX_FULL_AREA_KM2) throw new Error(`${def.id}: area ${boxAreaKm2(b).toFixed(1)} km² is larger than ${MAX_FULL_AREA_KM2} km²`);
-  if (boundary && boundary.classifyBox(b) !== 'INSIDE') throw new Error(`${def.id}: area is not completely inside the extract boundary`);
+  const label = def.id ?? def.orderId;
+  if (!b || !(b.south < b.north && b.west < b.east)) throw new Error(`${label}: bbox {south, west, north, east} required`);
+  const maxKm2 = def.orderId ? MAX_ORDERED_KM2 : MAX_FULL_AREA_KM2;   // ordered areas: the planner already applied the owner's limits
+  if (boxAreaKm2(b) > maxKm2) throw new Error(`${label}: area ${boxAreaKm2(b).toFixed(1)} km² is larger than ${maxKm2} km²`);
+  if (boundary && boundary.classifyBox(b) !== 'INSIDE') throw new Error(`${label}: area is not completely inside the extract boundary`);
   const data = collectFull(pbfPath, b, {onProgress});
-  if (!Number.isSafeInteger(data.header.replicationTimestamp)) throw new Error(`${def.id}: extract has no data timestamp`);
+  if (!Number.isSafeInteger(data.header.replicationTimestamp)) throw new Error(`${label}: extract has no data timestamp`);
+  // a new ordered area gets its system id once, from the place it covers (never changed afterwards)
+  const id = def.id ?? fullAreaId(placeName(namedOutlines(data), b) ?? 'area', boxAreaKm2(b), taken);
   const {elements, incomplete} = fullElements(data);
   const dataTimestamp = new Date(data.header.replicationTimestamp * 1000).toISOString();
-  const raw = Buffer.from(JSON.stringify({format: FULL_FORMAT, version: FULL_VERSION, id: def.id, bbox: b, dataTimestamp, license: LICENSE,
+  const raw = Buffer.from(JSON.stringify({format: FULL_FORMAT, version: FULL_VERSION, id, bbox: b, dataTimestamp, license: LICENSE,
     incompleteWays: incomplete, elements}), 'utf8');
   const stored = gzipSync(raw, {level: 9});
-  const path = `full/${def.id}.json.gz`;
+  const path = `full/${id}.json.gz`;
   mkdirSync(join(outDir, 'full'), {recursive: true});
   writeFileSync(join(outDir, path), stored);
   const count = t => elements.filter(e => e.type === t).length;
-  return {id: def.id, bbox: b, path, sha256: createHash('sha256').update(stored).digest('hex'), bytes: stored.length, rawBytes: raw.length,
+  return {id, ...(def.orderId ? {orderId: def.orderId} : {}), ...(def.frozen ? {frozen: true} : {}), bbox: b, path, sha256: createHash('sha256').update(stored).digest('hex'), bytes: stored.length, rawBytes: raw.length,
     dataTimestamp, elements: {nodes: count('node'), ways: count('way'), relations: count('relation')}, incompleteWays: incomplete};
 }

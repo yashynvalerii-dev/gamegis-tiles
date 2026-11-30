@@ -95,7 +95,25 @@ function bboxArea(geometry) {
  * Returns the extract path such as "europe/ukraine" or null.
  */
 export function chooseExtract(index, circle) {
-  const pts = [{lat: circle.lat, lon: circle.lon}, ...circlePoints(circle)];
+  return chooseExtractForPoints(index, [{lat: circle.lat, lon: circle.lon}, ...circlePoints(circle)]);
+}
+
+/** Smallest extract containing a whole box {south, west, north, east} (corners, edge midpoints, centre). */
+export function chooseExtractForBox(index, b) {
+  const lats = [b.south, (b.south + b.north) / 2, b.north], lons = [b.west, (b.west + b.east) / 2, b.east];
+  return chooseExtractForPoints(index, lats.flatMap(lat => lons.map(lon => ({lat, lon}))));
+}
+
+/** Bounding box of an extract's outline in the index, or null. */
+export function extractBox(index, extract) {
+  const f = (index.features ?? []).find(x => x.properties?.urls?.pbf === `https://download.geofabrik.de/${extract}-latest.osm.pbf`);
+  if (!f?.geometry) return null;
+  const pts = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).flatMap(p => p[0]);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return {south: Math.min(...ys), west: Math.min(...xs), north: Math.max(...ys), east: Math.max(...xs)};
+}
+
+function chooseExtractForPoints(index, pts) {
   let best = null;
   for (const f of index.features ?? []) {
     const pbf = f.properties?.urls?.pbf;

@@ -22,7 +22,7 @@
  *
  * Map data © OpenStreetMap contributors (ODbL). Applications must show this attribution.
  */
-export const CLIENT_VERSION = '1.8.0'; // 1.1: request endpoint v1, precise layers, manifest mirrors; 1.2: shared nodes, groups, tileStatusAt, splitBbox; 1.3: POI group; 1.4: majorRoads, waterways; 1.5: activity everywhere the site has data; 1.6: sized requests (~1 km + needM); 1.7: transport, sidewalkStreets, landUse, occupants (V8); 1.8: full-map areas (getFullArea)
+export const CLIENT_VERSION = '1.9.0'; // 1.1: request endpoint v1, precise layers, manifest mirrors; 1.2: shared nodes, groups, tileStatusAt, splitBbox; 1.3: POI group; 1.4: majorRoads, waterways; 1.5: activity everywhere the site has data; 1.6: sized requests (~1 km + needM); 1.7: transport, sidewalkStreets, landUse, occupants (V8); 1.8: full-map areas (getFullArea); 1.9: estimateFullArea, orderFullArea, fullAreaOrder (editors)
 /**
  * poiKind vocabulary of POI layer v1 (manifest.poiLayer.version). Stable: values are only ever ADDED, never renamed or
  * removed — skip a kind you do not know instead of failing.
@@ -93,6 +93,20 @@ const joinUrl = (base, path) => base.replace(/\/?$/, '/') + path.replace(/^\//, 
  *   {<kind key>: <value>, name?, "gamegis:source": "<sourceType>/<sourceId>"}.
  * For a bounded workload, process sectors (splitBbox) one by one and keep only what each step needs.
  */
+/** Box Broker builds for an order: {bbox} or {polygon: [[lon, lat], ...]}, rounded outward to 4 decimals (~10 m). */
+export function orderBox(area = {}) {
+  let b = area.bbox;
+  if (!b && Array.isArray(area.polygon) && area.polygon.length >= 3) {
+    const pts = area.polygon.map(p => Array.isArray(p) ? {lon: p[0], lat: p[1]} : p);
+    b = {south: Math.min(...pts.map(p => p.lat)), north: Math.max(...pts.map(p => p.lat)), west: Math.min(...pts.map(p => p.lon)), east: Math.max(...pts.map(p => p.lon))};
+  }
+  if (!b || ![b.south, b.west, b.north, b.east].every(Number.isFinite) || b.south >= b.north || b.west >= b.east) throw new TypeError('area needs {bbox} or {polygon}');
+  const down = v => Math.floor(v * 1e4) / 1e4, up = v => Math.ceil(v * 1e4) / 1e4;
+  return {south: down(b.south), west: down(b.west), north: up(b.north), east: up(b.east)};
+}
+const boxKm2 = b => (b.north - b.south) * 111.32 * (b.east - b.west) * 111.32 * Math.cos((b.north + b.south) / 2 * Math.PI / 180);
+const boxesMeet = (a, b) => a.south < b.north && b.south < a.north && a.west < b.east && b.west < a.east;
+
 export function toOsmElements(data, {bbox = null, holes = 'drop', groups = null, shareNodes = true} = {}) {
   let nextId = -1;
   const elements = [];
@@ -420,5 +434,64 @@ export function createTileClient({mirrors, fetchImpl = globalThis.fetch, timeout
   }
   const activity = new Map();
 
-  return {getManifest, getBundle, getArea, fullAreas, getFullArea, requestRegion, reportActivity, log, mirrors: () => [...known]};
+  /**
+   * Editors (1.9, owner 2026-11-30): what an order for a full-map area would give, before ordering. Works on the phone
+   * or in the editor from the published manifest only (no request to Broker). area: {bbox: {south, west, north, east}}
+   * or {polygon: [[lon, lat], ...]} (its surrounding box is what Broker builds). Returns {bbox, areaKm2, estimatedBytes,
+   * overlaps: [{id, frozen}], land: extract | null, autoApproved, needsOwner: [codes], rejected: code | null}.
+   * Codes: TOO_BIG (over the hard limit), TOO_BIG_FOR_AUTO, NEW_LAND (Broker has no data source there yet),
+   * OVER_BUDGET (all full areas together). The final decision is the planner's (it also checks frozen areas).
+   */
+  async function estimateFullArea(area) {
+    const m = await getManifest({refresh: true});
+    const bbox = orderBox(area);
+    const e = m.fullAreas?.estimate ?? {bytesPerKm2: 819200, usedBytes: 0, budgetBytes: 52428800, autoMaxKm2: 9, maxKm2: 25, lands: []};
+    const km2 = boxKm2(bbox), estimatedBytes = Math.round(km2 * e.bytesPerKm2);
+    const overlaps = (m.fullAreas?.areas ?? []).filter(a => boxesMeet(a.bbox, bbox)).map(a => ({id: a.id, frozen: Boolean(a.frozen)}));
+    const land = (e.lands ?? []).find(l => l.bbox && bbox.south >= l.bbox.south && bbox.north <= l.bbox.north && bbox.west >= l.bbox.west && bbox.east <= l.bbox.east)?.extract ?? null;
+    const rejected = km2 > e.maxKm2 ? 'TOO_BIG' : null;
+    const needsOwner = [];
+    if (km2 > e.autoMaxKm2) needsOwner.push('TOO_BIG_FOR_AUTO');
+    if (!land) needsOwner.push('NEW_LAND');
+    if (e.usedBytes + estimatedBytes > e.budgetBytes) needsOwner.push('OVER_BUDGET');
+    return {bbox, areaKm2: Number(km2.toFixed(2)), estimatedBytes, overlaps, land, autoApproved: !rejected && !needsOwner.length, needsOwner, rejected};
+  }
+
+  /**
+   * Orders a full-map area (1.9). {bbox | polygon, app, freezeUntil?: 'YYYY-MM-DD' (data kept unchanged until then),
+   * replaces?: id, extends?: id}. Returns {sent: true, orderId, status: 'ACCEPTED'} (received; the planner decides within
+   * minutes) or {sent: false, reason}. Follow it with fullAreaOrder(orderId).
+   */
+  async function orderFullArea({app, freezeUntil, replaces, extends: ext, ...area} = {}) {
+    checkApp(app);
+    if (freezeUntil !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(freezeUntil))) throw new TypeError('freezeUntil must be YYYY-MM-DD');
+    if (replaces && ext) throw new TypeError('replaces and extends exclude each other');
+    const m = await getManifest();
+    if (!endpointReady(m)) return {sent: false, reason: 'REQUESTS_NOT_CONFIGURED'};
+    let answer;
+    try {
+      const res = await timedFetch(m.regionRequests.url, {method: 'POST', redirect: 'follow', headers: {'content-type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify({v: 1, kind: 'full-area', app, bbox: orderBox(area), ...(freezeUntil ? {freezeUntil} : {}), ...(replaces ? {replaces} : {}), ...(ext ? {extends: ext} : {})})});
+      if (!res.ok) return {sent: false, reason: 'NETWORK_ERROR'};
+      answer = await res.json();
+    } catch { return {sent: false, reason: 'NETWORK_ERROR'}; }
+    if (answer?.ok !== true) return {sent: false, reason: String(answer?.status ?? 'UNKNOWN')};
+    log.push({event: 'full-area-order', orderId: answer.orderId});
+    return {sent: true, orderId: answer.orderId, status: answer.status};
+  }
+
+  /**
+   * Status of an order (1.9), from a fresh manifest: {status: 'PENDING' (not planned yet) | 'ACCEPTED' (being built) |
+   * 'NEEDS_OWNER' | 'REJECTED' | 'READY', reason: [codes], areaId}. READY: getFullArea(areaId) loads it.
+   */
+  async function fullAreaOrder(orderId) {
+    const m = await getManifest({refresh: true});
+    const o = (m.fullAreas?.orders ?? []).find(x => x.orderId === orderId);
+    if (!o) return {status: 'PENDING', reason: [], areaId: null};
+    const built = (m.fullAreas?.areas ?? []).find(a => a.orderId === orderId);
+    return {status: built ? 'READY' : o.status, reason: o.reason ?? [], areaId: built?.id ?? o.areaId ?? null};
+  }
+
+  return {getManifest, getBundle, getArea, fullAreas, getFullArea, estimateFullArea, orderFullArea, fullAreaOrder,
+    requestRegion, reportActivity, log, mirrors: () => [...known]};
 }

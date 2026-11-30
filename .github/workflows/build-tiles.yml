@@ -122,8 +122,25 @@ jobs:
       - name: Export tile bundles (all regions, or only changed ones in incremental builds)
         run: |
           set -o pipefail
-          INCR=""; if [ "${{ steps.mode.outputs.incremental }}" = "true" ]; then INCR="--incremental $TILES_SITE_URL"; fi
+          # incremental: reuse unchanged regions; full: keep frozen full-map areas exactly as published (--site)
+          INCR="--site $TILES_SITE_URL"; if [ "${{ steps.mode.outputs.incremental }}" = "true" ]; then INCR="--incremental $TILES_SITE_URL"; fi
           npm run export-tiles -- --config regions.json --config requested-regions.json --config full-areas.json --out site $INCR 2>&1 | tee diag/export.log
+      # New ordered full areas got their system names in this build: write them back (they never change afterwards).
+      - name: Write back the names of new full-map areas
+        if: hashFiles('site/full-assigned.json') != ''
+        run: |
+          node -e "
+            const fs=require('fs');const a=JSON.parse(fs.readFileSync('site/full-assigned.json','utf8'));
+            const f=JSON.parse(fs.readFileSync('full-areas.json','utf8'));
+            for(const x of a){const d=f.full.find(d=>d.orderId===x.orderId);if(d&&!d.id)d.id=x.id;}
+            fs.writeFileSync('full-areas.json',JSON.stringify(f,null,2)+'\\n');console.log('names:',a.map(x=>x.id).join(', '));"
+          rm site/full-assigned.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add full-areas.json; git diff --cached --quiet && exit 0
+          git commit -qm "full areas: names of new ordered areas (build ${{ github.run_id }})"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q && exit 0; sleep 5; done
+          echo "::warning::names not pushed (they are re-derived from the order id next time)"
       - uses: actions/cache/save@v4
         if: always() && steps.download.outputs.downloaded == 'true'   # keep a fresh download even if a later step fails
         continue-on-error: true

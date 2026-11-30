@@ -12,6 +12,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readRequests, planDemand, planPrecise, planPinnedUsage} from '../src/requests/regionRequests.js';
 import {openLedger, politeText} from '../src/sources/politeSources.js';
+import {readOrders, planFullOrders, boxAreaKm2, DEFAULT_BYTES_PER_KM2} from '../src/requests/fullOrders.js';
 import {tileFor} from '../src/client/gamegis-client.js';
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => Number.isFinite(o[k])).map(k => [k, o[k]]));
@@ -21,7 +22,7 @@ const UA = {'user-agent': 'GameGIS-Broker/0.1 region-requests'};
  * The responses CSV link is private (it reveals coarse player locations and times): it comes from the
  * REQUESTS_CSV_URL secret of the tiles repository, never from the public regions.json.
  */
-export async function processRequests({configPath = 'regions.json', outPath = 'requested-regions.json', usagePath = 'pinned-usage.json', fetchImpl = fetch,
+export async function processRequests({configPath = 'regions.json', outPath = 'requested-regions.json', usagePath = 'pinned-usage.json', fullPath = 'full-areas.json', fetchImpl = fetch,
   indexCachePath = null, ledgerPath = null, sleep = undefined,
   now = new Date(), csvUrl = process.env.REQUESTS_CSV_URL, siteUrl = process.env.TILES_SITE_URL,
   apps = (process.env.REQUESTS_APPS ?? '').split(',').map(x => x.trim()).filter(Boolean)} = {}) {
@@ -40,10 +41,11 @@ export async function processRequests({configPath = 'regions.json', outPath = 'r
   const csv = await (await get(csvUrl, 'requests CSV')).text();
   const {requests, rejected} = readRequests(csv, {columns: s.columns, apps});
 
-  let bundles = {}, report = null;
+  let bundles = {}, report = null, manifest = null;
   const site = siteUrl ?? s.siteUrl;
   if (site) {
-    bundles = (await (await get(new URL('manifest.json', site).href, 'manifest')).json()).bundles ?? {};
+    manifest = await (await get(new URL('manifest.json', site).href, 'manifest')).json();
+    bundles = manifest.bundles ?? {};
     try { report = await (await get(new URL('export-report.json', site).href, 'export report')).json(); } catch { report = null; }
   }
   const isPublished = p => { const t = tileFor(p.lat, p.lon, 13); return Boolean(bundles[`13/${t.x}/${t.y}`]); };
@@ -87,7 +89,28 @@ export async function processRequests({configPath = 'regions.json', outPath = 'r
   // Observation only: a separate file that no build reads (it never triggers or changes a tiles build).
   if (usageChanged) writeFileSync(usagePath, JSON.stringify({note: 'Where people play inside pinned regions (coarse areas, ISO weeks). Observation only.',
     areas: pinnedUsage, updatedAt: now.toISOString()}, null, 2) + '\n');
-  return {configured: true, changed, requests: requests.length, rejected, ...changes,
+
+  // Full-map area orders (owner 2026-11-30): closed orders sheet -> public full-areas.json (no dates, no app ids).
+  let fullChanged = false, fullChanges = null;
+  if (fullPath && existsSync(fullPath)) {
+    const fullState = JSON.parse(readFileSync(fullPath, 'utf8'));
+    let orders = [];
+    try { orders = readOrders(await (await get(`${csvUrl}${csvUrl.includes('?') ? '&' : '?'}sheet=orders`, 'orders CSV')).text()); }
+    catch (e) { console.log(`::warning::full-area orders unavailable (${String(e.message).replace(/https?:\/\/\S+/g, '<url>')})`); orders = null; }
+    if (orders) {
+      const haveExtracts = new Set([...config.regions, ...regions, ...(fullState.full ?? [])].map(r => r.extract).filter(Boolean));
+      const built = manifest?.fullAreas?.areas ?? [];
+      const usedBytes = built.reduce((a, x) => a + (x.bytes ?? 0), 0);
+      const densities = built.map(x => x.bytes / Math.max(0.05, boxAreaKm2(x.bbox)));
+      const bytesPerKm2 = densities.length ? Math.max(DEFAULT_BYTES_PER_KM2, ...densities) : DEFAULT_BYTES_PER_KM2;
+      const r = planFullOrders(orders, fullState, {index, haveExtracts, now, usedBytes, bytesPerKm2});
+      const next = {...fullState, full: r.full, orders: r.orders, lands: r.lands};
+      fullChanged = !same(next.full, fullState.full) || !same(next.orders ?? [], fullState.orders ?? []) || !same(next.lands, fullState.lands);
+      if (fullChanged) writeFileSync(fullPath, JSON.stringify(next, null, 2) + '\n');
+      fullChanges = r.changes;
+    }
+  }
+  return {configured: true, changed: changed || fullChanged, fullChanged, fullChanges, requests: requests.length, rejected, ...changes,
     regions: regions.map(r => ({id: r.id, radiusKm: r.publish.circle.radiusKm, rating: r.rating, extract: r.extract})),
     precise: precise.map(r => ({id: r.id, radiusKm: r.publish.circle.radiusKm, precision: r.precision})), preciseChanges,
     pinnedUsage: pinnedUsage.map(r => ({id: r.id, radiusKm: r.publish.circle.radiusKm, rating: r.rating})), usageChanged, usageChanges};

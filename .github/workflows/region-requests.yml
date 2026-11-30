@@ -52,9 +52,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in requested-regions.json pinned-usage.json source-usage.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in requested-regions.json pinned-usage.json source-usage.json full-areas.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet && exit 0
-          git commit -qm "regions: requested regions / pinned usage / source journal"
+          git commit -qm "regions: requested regions / pinned usage / source journal / full-area orders"
           # main may have moved while planning (another commit): rebase onto it and retry
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q && exit 0; sleep 5; done
           exit 1

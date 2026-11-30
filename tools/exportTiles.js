@@ -15,7 +15,8 @@ import {gzipSync} from 'node:zlib';
 import {loadRegionModel, exportRegion, circleRegion, mergeManifests, bundleAlignedRegion, mergePreciseLayers} from '../src/export/regionExporter.js';
 import {readPoly} from '../src/providers/polyFile.js';
 import {planIncremental, copyReusedRegions, regionFingerprint, planFullAreas, copyFullAreas} from '../src/export/incremental.js';
-import {exportFullArea, FULL_VERSION} from '../src/export/fullArea.js';
+import {exportFullArea, FULL_VERSION, boxAreaKm2} from '../src/export/fullArea.js';
+import {DEFAULT_BYTES_PER_KM2, BUDGET_BYTES, AUTO_MAX_KM2, MAX_KM2} from '../src/requests/fullOrders.js';
 import {overpassFullName} from '../src/sources/overpassArea.js';
 import {createHash} from 'node:crypto';
 
@@ -35,6 +36,7 @@ export function parseArgs(argv) {
     else if (a === '--bundle-zoom') o.bundleZoom = Number(v());
     else if (a === '--incremental') o.incremental = v();   // published site URL: reuse unchanged regions from it
     else if (a === '--plan-out') o.planOut = resolve(v()); // incremental: only write the config of regions to rebuild
+    else if (a === '--site') o.site = v();                 // full builds: the published site (frozen full areas are kept)
     else throw new Error(`Unknown argument ${a}`);
   }
   o.polyPath ??= join(dirname(o.pbfPath), basename(o.pbfPath).replace(/-latest\.osm\.pbf$/, '') + '.poly');
@@ -54,22 +56,31 @@ function loadConfig(o) {
   // Several configs (e.g. regions.json + requested-regions.json) are merged; settings come from the first.
   const configs = (o.configPaths ?? [o.configPath]).filter(p => existsSync(p)).map(p => JSON.parse(readFileSync(p, 'utf8')));
   return {...configs[0], regions: configs.flatMap(c => c.regions ?? []), precise: configs.flatMap(c => c.precise ?? []),
-    full: configs.flatMap(c => c.full ?? [])};
+    full: configs.flatMap(c => c.full ?? []), fullOrders: configs.flatMap(c => c.orders ?? []), lands: configs.flatMap(c => c.lands ?? [])};
 }
 
 /** Full-map areas (owner 2026-11-19): identity of what a full area file was built from. */
-export const fullFingerprint = def => createHash('sha256').update(JSON.stringify({id: def.id, extract: def.extract ?? null, source: def.source ?? null,
+export const fullFingerprint = def => createHash('sha256').update(JSON.stringify({id: def.orderId ?? def.id, extract: def.extract ?? null, source: def.source ?? null,
   refresh: def.refresh ?? null, bbox: def.bbox, v: FULL_VERSION})).digest('hex').slice(0, 16);
 
 /** Builds one full area from its local extract; a missing extract skips the area with a warning (the site is still built). */
-function buildFull(def, o, log) {
+function buildFull(def, o, log, taken = new Set()) {
+  // frozen (owner 2026-11-30): the published file copied unchanged (full builds prefetch it, see main)
+  const staged = def.frozen && o.frozenStage?.entries.find(e => (def.id && e.id === def.id) || (def.orderId && e.orderId === def.orderId));
+  if (staged) {
+    mkdirSync(join(o.outDir, 'full'), {recursive: true});
+    writeFileSync(join(o.outDir, staged.path), readFileSync(join(o.frozenStage.dir, staged.path)));
+    log(`== full area ${staged.id}: frozen, published file kept`);
+    return {...staged, frozen: true, fingerprint: fullFingerprint(def)};
+  }
   const name = def.source === 'overpass-eu' ? overpassFullName(def) : lastPart(def.extract);
   const pbf = join(o.extractsDir, `${name}-latest.osm.pbf`), poly = join(o.extractsDir, `${name}.poly`);
   if (!existsSync(pbf)) { log(`::warning::full area ${def.id}: data ${name} missing, skipped`); return null; }
   const t = Date.now();
   log(`== full area ${def.id} from ${name}`);
-  const e = exportFullArea(def, pbf, {outDir: o.outDir, boundary: existsSync(poly) ? readPoly(poly) : null, onProgress: m => log('  ' + m)});
-  log(`  ${def.id}: ${e.elements.nodes} nodes, ${e.elements.ways} ways, ${e.elements.relations} relations, stored ${mb(e.bytes)} (${((Date.now() - t) / 1000).toFixed(0)} s)`);
+  const e = exportFullArea(def, pbf, {outDir: o.outDir, boundary: existsSync(poly) ? readPoly(poly) : null, onProgress: m => log('  ' + m), taken});
+  taken.add(e.id);
+  log(`  ${e.id}${def.id ? '' : ` (new name for order ${def.orderId})`}: ${e.elements.nodes} nodes, ${e.elements.ways} ways, ${e.elements.relations} relations, stored ${mb(e.bytes)} (${((Date.now() - t) / 1000).toFixed(0)} s)`);
   return {...e, fingerprint: fullFingerprint(def)};
 }
 const defsOf = config => [...config.regions.map(def => ({def, kind: 'base'})), ...config.precise.map(def => ({def, kind: 'precise'}))];
@@ -123,8 +134,19 @@ function buildRegion({def: r, kind}, o, log) {
 function finish(o, config, parts, preciseParts, regionStats, t0, log, extra = {}, fullAreas = []) {
   const manifest = mergeManifests(parts);
   if (preciseParts.length) manifest.precise = mergePreciseLayers(preciseParts);
-  if (fullAreas.length) manifest.fullAreas = {version: FULL_VERSION, format: 'GAMEGIS_FULL_AREA_V1',
-    areas: fullAreas.map(({fingerprint, ...a}) => a)};
+  if (fullAreas.length || config.fullOrders?.length) {
+    const areas = fullAreas.map(({fingerprint, incompleteWays, ...a}) => a);
+    const usedBytes = areas.reduce((a, x) => a + x.bytes, 0);
+    const densities = areas.map(x => x.bytes / Math.max(0.05, boxAreaKm2(x.bbox)));
+    manifest.fullAreas = {version: FULL_VERSION, format: 'GAMEGIS_FULL_AREA_V1', areas,
+      // for editors (client 1.9 estimateFullArea / fullAreaOrder): order statuses and what the planner checks
+      orders: config.fullOrders ?? [],
+      estimate: {bytesPerKm2: Math.round(Math.max(DEFAULT_BYTES_PER_KM2, ...densities)), usedBytes, budgetBytes: BUDGET_BYTES,
+        autoMaxKm2: AUTO_MAX_KM2, maxKm2: MAX_KM2, lands: config.lands ?? []}};
+    // ids given to new ordered areas: written back into full-areas.json by the workflow (they never change)
+    const assigned = fullAreas.filter(a => a.orderId && !config.full.find(d => d.orderId === a.orderId)?.id).map(a => ({orderId: a.orderId, id: a.id}));
+    if (assigned.length) writeFileSync(join(o.outDir, 'full-assigned.json'), JSON.stringify(assigned, null, 2));
+  }
   // Public copies of this site, primary first (TILES_SITE_URL comes from the workflow, extra ones from the config).
   const mirrorList = [process.env.TILES_SITE_URL, ...(config.mirrors ?? [])].filter(u => typeof u === 'string' && /^https:\/\/\S+\/$/.test(u));
   if (mirrorList.length) manifest.mirrors = [...new Set(mirrorList)];
@@ -155,8 +177,22 @@ export function runConfig(o, {log = console.log} = {}) {
     (d.kind === 'precise' ? preciseParts : parts).push(built.part);
     regionStats.push(built.stat);
   }
-  const fullAreas = config.full.map(def => buildFull(def, o, log)).filter(Boolean);
+  const taken = new Set(config.full.map(d => d.id).filter(Boolean));
+  const fullAreas = config.full.map(def => buildFull(def, o, log, taken)).filter(Boolean);
   return finish(o, config, parts, preciseParts, regionStats, t0, log, {mode: 'full'}, fullAreas);
+}
+
+/** Downloads the published files of frozen full areas into a staging folder (SHA-256 checked). */
+async function stageFrozen(o, {fetchImpl = fetch, log = console.log} = {}) {
+  const config = loadConfig(o);
+  const frozen = config.full.filter(d => d.frozen);
+  if (!frozen.length) return null;
+  const [manifest] = await published(o.site, fetchImpl);
+  const entries = (manifest?.fullAreas?.areas ?? []).filter(e => frozen.some(d => (d.id && e.id === d.id) || (d.orderId && e.orderId === d.orderId)));
+  const dir = join(o.extractsDir, '..', 'frozen-stage');
+  rmSync(dir, {recursive: true, force: true});
+  await copyFullAreas(entries, {baseUrl: o.site, outDir: dir, fetchImpl, log});
+  return {dir, entries};
 }
 
 /** Reads the published manifest + export report (null when unavailable: then everything is rebuilt). */
@@ -205,7 +241,8 @@ export async function runIncremental(o, {log = console.log, fetchImpl = fetch} =
     regionStats.push(built.stat);
   }
   const fullAreas = [...await copyFullAreas(fullPlan.reuse, {baseUrl: o.incremental, outDir: o.outDir, fetchImpl, log}),
-    ...fullPlan.rebuild.map(def => buildFull(def, o, log)).filter(Boolean)];
+    ...(() => { const taken = new Set([...config.full.map(d => d.id), ...fullPlan.reuse.map(e => e.id)].filter(Boolean));
+      return fullPlan.rebuild.map(def => buildFull(def, o, log, taken)).filter(Boolean); })()];
   return finish(o, config, parts, preciseParts, regionStats, t0, log,
     {mode: 'incremental', reused: plan.reuse.map(x => x.def.id), rebuilt: plan.rebuild.map(x => ({id: x.def.id, reason: x.reason}))}, fullAreas);
 }
@@ -233,6 +270,8 @@ export function runExport(o, {log = console.log} = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   let o;
   try { o = parseArgs(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(2); }
-  const run = o.incremental ? runIncremental(o) : Promise.resolve().then(() => runExport(o));
+  // full builds keep frozen full areas exactly as published: fetch them first (--site <published URL>)
+  const prepare = !o.incremental && o.site ? stageFrozen(o).then(stage => { o.frozenStage = stage; }) : Promise.resolve();
+  const run = prepare.then(() => o.incremental ? runIncremental(o) : runExport(o));
   run.catch(e => { console.error('FAILED:', e.message); process.exitCode = 1; });
 }

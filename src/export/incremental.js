@@ -113,11 +113,14 @@ function pickBase(m) {
  */
 export function planFullAreas(defs, prevReport, prevManifest, fingerprintOf) {
   const prevFp = new Map((prevReport?.fullAreas ?? []).map(f => [f.id, f.fingerprint]));
-  const prevEntry = new Map((prevManifest?.fullAreas?.areas ?? []).map(a => [a.id, a]));
+  const entries = prevManifest?.fullAreas?.areas ?? [];
   const reuse = [], rebuild = [];
   for (const def of defs) {
-    const e = prevEntry.get(def.id);
-    if (e && prevFp.get(def.id) === fingerprintOf(def)) reuse.push({...e, fingerprint: prevFp.get(def.id)}); else rebuild.push(def);
+    // by id, or (an ordered area whose id was assigned but not yet written back) by its order id
+    const e = entries.find(a => (def.id && a.id === def.id) || (def.orderId && a.orderId === def.orderId));
+    // frozen areas (owner 2026-11-30): the published file is kept as it is until the freeze ends
+    if (e && (def.frozen || prevFp.get(e.id) === fingerprintOf(def))) reuse.push({...e, frozen: Boolean(def.frozen) || undefined, fingerprint: fingerprintOf(def)});
+    else rebuild.push(def);
   }
   return {reuse, rebuild};
 }
