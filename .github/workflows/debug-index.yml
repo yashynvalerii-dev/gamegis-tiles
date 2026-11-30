@@ -1,0 +1,24 @@
+# Manual, offline: inspect the cached Geofabrik index (no request to any source).
+name: debug-index
+on: workflow_dispatch
+permissions: {}
+jobs:
+  d:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: '24'}
+      - uses: actions/cache/restore@v4
+        with: {path: data/geofabrik-index.json, key: geofabrik-index-none, restore-keys: geofabrik-index-}
+      - run: |
+          cat > d.mjs <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {extractBox} from './src/requests/regionRequests.js';
+          const idx = JSON.parse(readFileSync('data/geofabrik-index.json', 'utf8'));
+          const f = idx.features.find(x => x.properties?.id === 'thueringen');
+          console.log('features', idx.features.length, 'urls', JSON.stringify(f?.properties?.urls), 'geom', f?.geometry?.type, JSON.stringify(f?.geometry?.coordinates?.[0]?.[0]?.slice?.(0, 2)));
+          try { console.log('box', JSON.stringify(extractBox(idx, 'europe/germany/thueringen'))); } catch (e) { console.log('error', e.message); }
+          JS
+          node d.mjs
