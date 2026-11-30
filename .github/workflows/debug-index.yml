@@ -22,3 +22,6 @@ jobs:
           try { console.log('box', JSON.stringify(extractBox(idx, 'europe/germany/thueringen'))); } catch (e) { console.log('error', e.message); }
           JS
           node d.mjs
+          for u in europe/germany/thueringen-latest.osm.pbf.md5 europe/germany/thueringen/thueringen-latest.osm.pbf.md5; do
+            echo "== HEAD $u"; curl -sSI -A "GameGIS-Broker/0.2 (+https://gamegis-tiles.pages.dev/)" --max-time 20 "https://download.geofabrik.de/$u" | grep -iE "^(HTTP|location|content-length)" || echo "curl failed $?"; sleep 2
+          done
