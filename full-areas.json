@@ -28,5 +28,60 @@
     }
   ],
   "orders": [],
-  "lands": []
+  "lands": [
+    {
+      "extract": "africa/canary-islands",
+      "bbox": {
+        "south": 26.36117,
+        "west": -18.92352,
+        "north": 30.25648,
+        "east": -12.47875
+      }
+    },
+    {
+      "extract": "europe/germany/hessen",
+      "bbox": {
+        "south": 49.39321,
+        "west": 7.768021,
+        "north": 51.65916,
+        "east": 10.24595
+      }
+    },
+    {
+      "extract": "europe/germany/nordrhein-westfalen/koeln-regbez",
+      "bbox": {
+        "south": 50.32088,
+        "west": 5.864417,
+        "north": 51.253,
+        "east": 7.794411
+      }
+    },
+    {
+      "extract": "europe/germany/thueringen",
+      "bbox": {
+        "south": 50.19971,
+        "west": 9.863176,
+        "north": 51.65237,
+        "east": 12.66106
+      }
+    },
+    {
+      "extract": "europe/poland/wielkopolskie",
+      "bbox": {
+        "south": 51.08403,
+        "west": 15.76036,
+        "north": 53.68105,
+        "east": 19.12931
+      }
+    },
+    {
+      "extract": "europe/ukraine",
+      "bbox": {
+        "south": 44.00862,
+        "west": 22.13264,
+        "north": 52.3865,
+        "east": 40.23811
+      }
+    }
+  ]
 }
