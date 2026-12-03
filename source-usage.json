@@ -3,10 +3,6 @@
   "sources": {
     "movisda": {
       "days": {
-        "2026-11-18": {
-          "requests": 2,
-          "bytes": 18178377
-        },
         "2026-11-21": {
           "requests": 1,
           "bytes": 0
@@ -17,10 +13,6 @@
     },
     "geo2day": {
       "days": {
-        "2026-11-18": {
-          "requests": 6,
-          "bytes": 49141810
-        },
         "2026-11-21": {
           "requests": 3,
           "bytes": 176646303
@@ -31,10 +23,6 @@
     },
     "geofabrik": {
       "days": {
-        "2026-11-18": {
-          "requests": 2,
-          "bytes": 0
-        },
         "2026-11-19": {
           "requests": 1,
           "bytes": 3785270
@@ -90,6 +78,10 @@
         "2026-12-02": {
           "requests": 1,
           "bytes": 3478453
+        },
+        "2026-12-03": {
+          "requests": 1,
+          "bytes": 3478453
         }
       },
       "pausedUntil": "2026-11-30T17:47:36.567Z",
@@ -97,10 +89,6 @@
     },
     "overpass-eu": {
       "days": {
-        "2026-11-18": {
-          "requests": 2,
-          "bytes": 21285058
-        },
         "2026-11-19": {
           "requests": 2,
           "bytes": 2676745
@@ -116,7 +104,7 @@
   },
   "files": {
     "geofabrik:index-v1.json": {
-      "checkedOn": "2026-12-02"
+      "checkedOn": "2026-12-03"
     },
     "extract:europe/poland/wielkopolskie": {
       "checkedOn": "2026-11-21",
