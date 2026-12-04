@@ -23,10 +23,6 @@
     },
     "geofabrik": {
       "days": {
-        "2026-11-19": {
-          "requests": 1,
-          "bytes": 3785270
-        },
         "2026-11-20": {
           "requests": 3,
           "bytes": 3471726
@@ -82,17 +78,17 @@
         "2026-12-03": {
           "requests": 1,
           "bytes": 3478453
+        },
+        "2026-12-04": {
+          "requests": 2,
+          "bytes": 0
         }
       },
-      "pausedUntil": "2026-11-30T17:47:36.567Z",
+      "pausedUntil": "2026-12-04T10:34:36.680Z",
       "pauseReason": "network ECONNREFUSED"
     },
     "overpass-eu": {
       "days": {
-        "2026-11-19": {
-          "requests": 2,
-          "bytes": 2676745
-        },
         "2026-11-23": {
           "requests": 1,
           "bytes": 2675918
