@@ -70,8 +70,8 @@
           "bytes": 3478453
         },
         "2026-12-07": {
-          "requests": 1,
-          "bytes": 3478453
+          "requests": 19,
+          "bytes": 1846820853
         }
       },
       "pausedUntil": "2026-12-05T14:03:49.985Z",
@@ -93,10 +93,40 @@
       "checkedOn": "2026-12-07"
     },
     "extract:europe/poland/wielkopolskie": {
-      "checkedOn": "2026-11-21",
-      "source": "geo2day",
-      "md5": "8fed9914d3cc5be58c6997f52cc5f8b1",
-      "downloadedAt": "2026-11-21T12:52:28.112Z"
+      "checkedOn": "2026-12-07",
+      "source": "geofabrik",
+      "md5": "752dbeab93ad9d125a4de4fa77463443",
+      "downloadedAt": "2026-12-07T13:43:40.512Z"
+    },
+    "extract:europe/germany/thueringen": {
+      "checkedOn": "2026-12-07",
+      "source": "geofabrik",
+      "md5": "7783e5552831529742dd9b58502e4f12",
+      "downloadedAt": "2026-12-07T13:24:55.043Z"
+    },
+    "extract:europe/ukraine": {
+      "checkedOn": "2026-12-07",
+      "source": "geofabrik",
+      "md5": "1b876437c5292ecffb787bec79220b5d",
+      "downloadedAt": "2026-12-07T13:38:51.437Z"
+    },
+    "extract:africa/canary-islands": {
+      "checkedOn": "2026-12-07",
+      "source": "geofabrik",
+      "md5": "4f4791edb9649c79243c7aea27a0c5e2",
+      "downloadedAt": "2026-12-07T13:40:09.658Z"
+    },
+    "extract:europe/germany/hessen": {
+      "checkedOn": "2026-12-07",
+      "source": "geofabrik",
+      "md5": "ef574f468241d58d910532233cb52328",
+      "downloadedAt": "2026-12-07T13:51:45.569Z"
+    },
+    "extract:europe/germany/nordrhein-westfalen/koeln-regbez": {
+      "checkedOn": "2026-12-07",
+      "source": "geofabrik",
+      "md5": "fc89e5809e59d072dccbadf982a173b2",
+      "downloadedAt": "2026-12-07T13:58:24.314Z"
     }
   },
   "missing": {
