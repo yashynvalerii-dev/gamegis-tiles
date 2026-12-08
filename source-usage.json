@@ -13,10 +13,6 @@
     },
     "geofabrik": {
       "days": {
-        "2026-11-23": {
-          "requests": 4,
-          "bytes": 0
-        },
         "2026-11-24": {
           "requests": 3,
           "bytes": 3478273
@@ -72,25 +68,24 @@
         "2026-12-07": {
           "requests": 19,
           "bytes": 1846820853
+        },
+        "2026-12-08": {
+          "requests": 1,
+          "bytes": 3478453
         }
       },
       "pausedUntil": "2026-12-05T14:03:49.985Z",
       "pauseReason": "network ECONNREFUSED"
     },
     "overpass-eu": {
-      "days": {
-        "2026-11-23": {
-          "requests": 1,
-          "bytes": 2675918
-        }
-      },
+      "days": {},
       "pausedUntil": null,
       "pauseReason": null
     }
   },
   "files": {
     "geofabrik:index-v1.json": {
-      "checkedOn": "2026-12-07"
+      "checkedOn": "2026-12-08"
     },
     "extract:europe/poland/wielkopolskie": {
       "checkedOn": "2026-12-07",
