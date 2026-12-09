@@ -13,10 +13,6 @@
     },
     "geofabrik": {
       "days": {
-        "2026-11-24": {
-          "requests": 3,
-          "bytes": 3478273
-        },
         "2026-11-25": {
           "requests": 1,
           "bytes": 3478453
@@ -72,6 +68,10 @@
         "2026-12-08": {
           "requests": 1,
           "bytes": 3478453
+        },
+        "2026-12-09": {
+          "requests": 1,
+          "bytes": 3478200
         }
       },
       "pausedUntil": "2026-12-05T14:03:49.985Z",
@@ -85,7 +85,7 @@
   },
   "files": {
     "geofabrik:index-v1.json": {
-      "checkedOn": "2026-12-08"
+      "checkedOn": "2026-12-09"
     },
     "extract:europe/poland/wielkopolskie": {
       "checkedOn": "2026-12-07",
