@@ -95,8 +95,8 @@
     "osmfr": {
       "days": {
         "2026-12-16": {
-          "requests": 1,
-          "bytes": 0
+          "requests": 2,
+          "bytes": 5285
         }
       },
       "pausedUntil": null,
@@ -186,6 +186,12 @@
       "dayBytes": 52428800,
       "dayRequests": 20,
       "label": "Overpass Europe (dresel.systems)"
+    },
+    "overpass-world": {
+      "host": "overpass-api.de",
+      "dayBytes": 52428800,
+      "dayRequests": 20,
+      "label": "Overpass API (overpass-api.de)"
     }
   }
 }
