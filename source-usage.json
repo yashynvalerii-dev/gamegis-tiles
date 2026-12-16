@@ -2,12 +2,22 @@
   "note": "Requests and bytes GameGIS Broker took from each OSM data source (polite-use journal, owner 2026-11-18).",
   "sources": {
     "movisda": {
-      "days": {},
+      "days": {
+        "2026-12-16": {
+          "requests": 1,
+          "bytes": 0
+        }
+      },
       "pausedUntil": null,
       "pauseReason": null
     },
     "geo2day": {
-      "days": {},
+      "days": {
+        "2026-12-16": {
+          "requests": 1,
+          "bytes": 0
+        }
+      },
       "pausedUntil": null,
       "pauseReason": null
     },
@@ -70,15 +80,25 @@
           "bytes": 0
         },
         "2026-12-16": {
-          "requests": 7,
+          "requests": 9,
           "bytes": 1033567032
         }
       },
-      "pausedUntil": "2026-12-15T21:29:30.518Z",
+      "pausedUntil": "2026-12-16T17:21:55.959Z",
       "pauseReason": "network ECONNREFUSED"
     },
     "overpass-eu": {
       "days": {},
+      "pausedUntil": null,
+      "pauseReason": null
+    },
+    "osmfr": {
+      "days": {
+        "2026-12-16": {
+          "requests": 1,
+          "bytes": 0
+        }
+      },
       "pausedUntil": null,
       "pauseReason": null
     }
@@ -131,7 +151,10 @@
     }
   },
   "missing": {
-    "movisda:europe/poland/wielkopolskie": "2026-12-21T12:52:16.489Z"
+    "movisda:europe/poland/wielkopolskie": "2026-12-21T12:52:16.489Z",
+    "movisda:russia/central-fed-district": "2027-01-15T11:21:57.105Z",
+    "geo2day:russia/central-fed-district": "2027-01-15T11:21:57.839Z",
+    "osmfr:russia/central-fed-district": "2027-01-15T11:21:58.331Z"
   },
   "limits": {
     "geofabrik": {
