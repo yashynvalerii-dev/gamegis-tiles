@@ -110,7 +110,16 @@ export async function processRequests({configPath = 'regions.json', outPath = 'r
       fullChanges = r.changes;
     }
   }
-  return {configured: true, changed: changed || fullChanged, fullChanged, fullChanges, requests: requests.length, rejected, ...changes,
+  // Accepted orders whose area is not on the site yet (an earlier build failed, e.g. the source refused): build again —
+  // but only when Geofabrik is not paused, so a refusing source is never asked again before its pause ends.
+  let retryFull = [];
+  if (manifest && fullPath && existsSync(fullPath)) {
+    const onSite = new Set((manifest?.fullAreas?.areas ?? []).map(a => a.orderId).filter(Boolean));
+    const st = JSON.parse(readFileSync(fullPath, 'utf8'));
+    retryFull = (st.full ?? []).filter(d => d.orderId && !onSite.has(d.orderId)).map(d => d.orderId);
+    if (retryFull.length && ledger.isPaused('geofabrik')) { console.log(`::notice::${retryFull.length} ordered area(s) wait: Geofabrik is paused`); retryFull = []; }
+  }
+  return {configured: true, changed: changed || fullChanged || retryFull.length > 0, fullChanged, retryFull, fullChanges, requests: requests.length, rejected, ...changes,
     regions: regions.map(r => ({id: r.id, radiusKm: r.publish.circle.radiusKm, rating: r.rating, extract: r.extract})),
     precise: precise.map(r => ({id: r.id, radiusKm: r.publish.circle.radiusKm, precision: r.precision})), preciseChanges,
     pinnedUsage: pinnedUsage.map(r => ({id: r.id, radiusKm: r.publish.circle.radiusKm, rating: r.rating})), usageChanged, usageChanges};
