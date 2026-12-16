@@ -70,8 +70,8 @@
           "bytes": 0
         },
         "2026-12-16": {
-          "requests": 4,
-          "bytes": 891297526
+          "requests": 7,
+          "bytes": 1033567032
         }
       },
       "pausedUntil": "2026-12-15T21:29:30.518Z",
@@ -122,6 +122,12 @@
       "source": "geofabrik",
       "md5": "fc89e5809e59d072dccbadf982a173b2",
       "downloadedAt": "2026-12-07T13:58:24.314Z"
+    },
+    "extract:europe/spain/valencia": {
+      "checkedOn": "2026-12-16",
+      "source": "geofabrik",
+      "md5": "ee4d6b588809a4c95e56f70a1f619f53",
+      "downloadedAt": "2026-12-16T10:13:40.728Z"
     }
   },
   "missing": {
