@@ -1,0 +1,35 @@
+# Manual: list one folder of a fallback source (one small request, counted in the journal) to learn its region names.
+name: source-list
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'osmfr'
+        required: true
+        default: osmfr
+      folder:
+        description: 'folder, e.g. russia or russia/central_federal_district'
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: sources
+  cancel-in-progress: false
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: node tools/listSource.js "${{ inputs.source }}" "${{ inputs.folder }}" --ledger source-usage.json
+      - name: Save the source journal
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source-usage.json; git diff --cached --quiet && exit 0
+          git commit -qm "sources: usage journal (list ${{ inputs.source }})"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q && exit 0; sleep 5; done
