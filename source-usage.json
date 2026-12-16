@@ -101,6 +101,16 @@
       },
       "pausedUntil": null,
       "pauseReason": null
+    },
+    "overpass-world": {
+      "days": {
+        "2026-12-16": {
+          "requests": 2,
+          "bytes": 0
+        }
+      },
+      "pausedUntil": "2026-12-16T17:46:07.888Z",
+      "pauseReason": "network ECONNREFUSED"
     }
   },
   "files": {
