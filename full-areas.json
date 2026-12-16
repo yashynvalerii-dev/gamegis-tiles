@@ -61,7 +61,15 @@
     },
     {
       "orderId": "oa6d2f89373",
-      "status": "ACCEPTED"
+      "status": "READY",
+      "areaId": "ditacij-sadok-asla-224-2_55km2"
+    },
+    {
+      "orderId": "oa71d84a399",
+      "status": "NEEDS_OWNER",
+      "reason": [
+        "NEW_LAND"
+      ]
     }
   ],
   "lands": [
