@@ -70,8 +70,8 @@
           "bytes": 0
         },
         "2026-12-16": {
-          "requests": 1,
-          "bytes": 3478465
+          "requests": 4,
+          "bytes": 891297526
         }
       },
       "pausedUntil": "2026-12-15T21:29:30.518Z",
@@ -100,10 +100,10 @@
       "downloadedAt": "2026-12-07T13:24:55.043Z"
     },
     "extract:europe/ukraine": {
-      "checkedOn": "2026-12-07",
+      "checkedOn": "2026-12-16",
       "source": "geofabrik",
-      "md5": "1b876437c5292ecffb787bec79220b5d",
-      "downloadedAt": "2026-12-07T13:38:51.437Z"
+      "md5": "b41c606e2cc83e85d600dcfe2cd94cc4",
+      "downloadedAt": "2026-12-16T06:58:07.049Z"
     },
     "extract:africa/canary-islands": {
       "checkedOn": "2026-12-07",
