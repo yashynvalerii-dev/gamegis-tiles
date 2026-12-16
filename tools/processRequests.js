@@ -12,6 +12,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readRequests, planDemand, planPrecise, planPinnedUsage} from '../src/requests/regionRequests.js';
 import {openLedger, politeText} from '../src/sources/politeSources.js';
+import {overpassFor, OVERPASS_FULL_MAX_KM2} from '../src/sources/overpassArea.js';
 import {readOrders, planFullOrders, boxAreaKm2, DEFAULT_BYTES_PER_KM2} from '../src/requests/fullOrders.js';
 import {tileFor} from '../src/client/gamegis-client.js';
 
@@ -111,13 +112,17 @@ export async function processRequests({configPath = 'regions.json', outPath = 'r
     }
   }
   // Accepted orders whose area is not on the site yet (an earlier build failed, e.g. the source refused): build again —
-  // but only when Geofabrik is not paused, so a refusing source is never asked again before its pause ends.
+  // only when a source for them is not paused (Geofabrik, or Overpass for small areas), so no refusing source is asked
+  // again before its pause ends.
   let retryFull = [];
   if (manifest && fullPath && existsSync(fullPath)) {
     const onSite = new Set((manifest?.fullAreas?.areas ?? []).map(a => a.orderId).filter(Boolean));
     const st = JSON.parse(readFileSync(fullPath, 'utf8'));
-    retryFull = (st.full ?? []).filter(d => d.orderId && !onSite.has(d.orderId)).map(d => d.orderId);
-    if (retryFull.length && ledger.isPaused('geofabrik')) { console.log(`::notice::${retryFull.length} ordered area(s) wait: Geofabrik is paused`); retryFull = []; }
+    const pending = (st.full ?? []).filter(d => d.orderId && !onSite.has(d.orderId));
+    // buildable now: Geofabrik is not paused, or the area is small enough for its (not paused) Overpass fallback
+    const canTry = d => !ledger.isPaused('geofabrik') || (d.bbox && boxAreaKm2(d.bbox) <= OVERPASS_FULL_MAX_KM2 && !ledger.isPaused(overpassFor(d.extract)));
+    retryFull = pending.filter(canTry).map(d => d.orderId);
+    if (pending.length > retryFull.length) console.log(`::notice::${pending.length - retryFull.length} ordered area(s) wait: their sources are paused`);
   }
   return {configured: true, changed: changed || fullChanged || retryFull.length > 0, fullChanged, retryFull, fullChanges, requests: requests.length, rejected, ...changes,
     regions: regions.map(r => ({id: r.id, radiusKm: r.publish.circle.radiusKm, rating: r.rating, extract: r.extract})),

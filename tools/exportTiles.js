@@ -73,7 +73,10 @@ function buildFull(def, o, log, taken = new Set()) {
     log(`== full area ${staged.id}: frozen, published file kept`);
     return {...staged, frozen: true, fingerprint: fullFingerprint(def)};
   }
-  const name = def.source === 'overpass-eu' ? overpassFullName(def) : lastPart(def.extract);
+  let name = def.source === 'overpass-eu' ? overpassFullName(def) : lastPart(def.extract);
+  // an ordered area whose extract no source could give may have one Overpass answer instead (owner 2026-12-16)
+  if (def.orderId && def.source !== 'overpass-eu' && !existsSync(join(o.extractsDir, `${name}-latest.osm.pbf`)) &&
+    existsSync(join(o.extractsDir, `${overpassFullName(def)}-latest.osm.pbf`))) name = overpassFullName(def);
   const pbf = join(o.extractsDir, `${name}-latest.osm.pbf`), poly = join(o.extractsDir, `${name}.poly`);
   if (!existsSync(pbf)) { log(`::warning::full area ${def.id}: data ${name} missing, skipped`); return null; }
   const t = Date.now();

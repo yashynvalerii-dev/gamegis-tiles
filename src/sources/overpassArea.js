@@ -14,6 +14,12 @@ import {overpassClauses} from '../providers/overpassProvider.js';
 import {writePbf} from '../providers/pbfWriter.js';
 
 export const OVERPASS_EU = 'https://ovp.dresel.systems/api/interpreter';
+export const OVERPASS_WORLD = 'https://overpass-api.de/api/interpreter';
+const OVERPASS_URL = {'overpass-eu': OVERPASS_EU, 'overpass-world': OVERPASS_WORLD};
+/** Ordered full areas up to this size may come from one Overpass query when no extract source works (owner 2026-12-16). */
+export const OVERPASS_FULL_MAX_KM2 = 2;
+/** Which Overpass serves a region: the European one for Europe, the world one elsewhere. */
+export const overpassFor = extract => String(extract ?? '').startsWith('europe/') ? 'overpass-eu' : 'overpass-world';
 /** The error lines of an Overpass error page (so a rejected query is visible in the log). */
 export const overpassErrorText = html => String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').match(/(Error|error)[^.]{0,200}/)?.[0] ?? '';
 export const OVERPASS_MAX_RADIUS_KM = 1.5;
@@ -81,24 +87,27 @@ export function fullAreaQuery(box) {
 }
 
 /** File names of an Overpass-sourced full area (refresh tag: change it in full-areas.json to fetch again). */
-export const overpassFullName = def => `ovp-full-${def.id}-${String(def.refresh ?? 0).replace(/[^0-9a-z-]/gi, '')}`;
+export const overpassFullName = def => `ovp-full-${def.orderId ?? def.id}-${String(def.refresh ?? 0).replace(/[^0-9a-z-]/gi, '')}`;
 
-/** One polite query for a full area {id, bbox, source: 'overpass-eu'}; writes <name>-latest.osm.pbf + <name>.poly. */
-export async function fetchOverpassFull(def, {ledger, dir, fetchImpl = fetch, log = console.log} = {}) {
-  const box = def.bbox, name = overpassFullName(def);
+/**
+ * One polite query for a full area {id | orderId, bbox, source?}; writes <name>-latest.osm.pbf + <name>.poly.
+ * source: 'overpass-eu' (default) or 'overpass-world'.
+ */
+export async function fetchOverpassFull(def, {ledger, dir, fetchImpl = fetch, log = console.log, source = 'overpass-eu'} = {}) {
+  const box = def.bbox, name = overpassFullName(def), label = LIMITS[source].label;
   mkdirSync(dir, {recursive: true});
-  log(`Overpass Europe: one query for full area ${def.id}`);
-  const res = await politeFetch(ledger, 'overpass-eu', OVERPASS_EU, {fetchImpl, method: 'POST',
+  log(`${label}: one query for full area ${def.id ?? def.orderId}`);
+  const res = await politeFetch(ledger, source, OVERPASS_URL[source], {fetchImpl, method: 'POST',
     headers: {'content-type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({data: fullAreaQuery(box)}).toString()});
   const text = await res.text();
-  ledger.count('overpass-eu', {bytes: Buffer.byteLength(text)});
-  if (!res.ok) throw new Error(`${LIMITS['overpass-eu'].label}: HTTP ${res.status} ${overpassErrorText(text)}`);
+  ledger.count(source, {bytes: Buffer.byteLength(text)});
+  if (!res.ok) throw new Error(`${label}: HTTP ${res.status} ${overpassErrorText(text)}`);
   const entities = overpassToEntities(JSON.parse(text));
-  writePbf(join(dir, `${name}-latest.osm.pbf`), {...entities, bbox: box, program: 'gamegis-broker overpass-eu full'});
+  writePbf(join(dir, `${name}-latest.osm.pbf`), {...entities, bbox: box, program: `gamegis-broker ${source} full`});
   // boundary = the queried box, a hair larger so the box itself counts as completely inside
   const e = 1e-5;
   writeFileSync(join(dir, `${name}.poly`), polyText(name, {south: box.south - e, west: box.west - e, north: box.north + e, east: box.east + e}));
   const elements = entities.nodes.length + entities.ways.length + entities.relations.length;
-  log(`OK: ${name} from Overpass Europe (${(Buffer.byteLength(text) / 1048576).toFixed(1)} MB, ${elements} elements)`);
+  log(`OK: ${name} from ${label} (${(Buffer.byteLength(text) / 1048576).toFixed(1)} MB, ${elements} elements)`);
   return {bytes: Buffer.byteLength(text), elements, name};
 }

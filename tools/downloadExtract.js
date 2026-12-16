@@ -17,7 +17,8 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openLedger} from '../src/sources/politeSources.js';
 import {fetchExtract, fetchPublishPoly} from '../src/sources/extractFetcher.js';
-import {fetchOverpassArea, fetchOverpassFull, overpassFullName} from '../src/sources/overpassArea.js';
+import {fetchOverpassArea, fetchOverpassFull, overpassFullName, overpassFor, OVERPASS_FULL_MAX_KM2} from '../src/sources/overpassArea.js';
+import {boxAreaKm2} from '../src/export/fullArea.js';
 export {idleAbort} from '../src/sources/extractFetcher.js';
 
 const projectDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -28,7 +29,7 @@ const lastPart = p => p.split('/').pop();
 export const osmfrPath = region => region.replaceAll('-', '_');
 
 export function plan(args) {
-  const extracts = new Set(), polys = new Set(), areas = [], overpassFull = [];
+  const extracts = new Set(), polys = new Set(), areas = [], overpassFull = [], orderedFull = [];
   let prune = false, ledger = null, cacheDays = 0;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--prune') prune = true;
@@ -45,13 +46,16 @@ export function plan(args) {
         if (r.publish?.poly) polys.add(r.publish.poly);
       }
       // full-map areas: their region's extract, or (no extract) one stored Overpass query
-      for (const f of config.full ?? []) { if (f.source === 'overpass-eu') overpassFull.push(f); else { extracts.add(f.extract); polys.add(f.extract); } }
+      for (const f of config.full ?? []) {
+        if (f.source === 'overpass-eu') overpassFull.push(f);
+        else { extracts.add(f.extract); polys.add(f.extract); if (f.orderId) orderedFull.push(f); }
+      }
     } else throw new Error(`Unknown argument ${args[i]}`);
   }
   if (!extracts.size && !overpassFull.length) { extracts.add('europe/germany/thueringen'); polys.add('europe/germany/thueringen'); }
   for (const r of [...extracts, ...polys]) if (!valid(r)) throw new Error(`Invalid region path: ${r}`);
   if (!Number.isFinite(cacheDays) || cacheDays < 0) throw new Error('--cache-days must be a number >= 0');
-  return {extracts: [...extracts], polys: [...polys], prune, ledger, cacheDays, areas, overpassFull};
+  return {extracts: [...extracts], polys: [...polys], prune, ledger, cacheDays, areas, overpassFull, orderedFull};
 }
 
 /** Extract files in dir that no configured region uses (e.g. Germany after Thuringia got its own extract). */
@@ -62,19 +66,28 @@ export function staleExtracts(files, extracts, areaIds = null, keepNames = []) {
 }
 
 /** Gets everything in the plan; returns a summary per region. Always saves the journal. */
-export async function run({extracts, polys, prune, ledger: ledgerPath, cacheDays, areas = [], overpassFull = []}, {fetchImpl = fetch, extractsDir = dir, log = console.log,
+export async function run({extracts, polys, prune, ledger: ledgerPath, cacheDays, areas = [], overpassFull = [], orderedFull = []}, {fetchImpl = fetch, extractsDir = dir, log = console.log,
   warn = m => console.log(`::warning::${m}`), sleep = undefined} = {}) {
   mkdirSync(extractsDir, {recursive: true});
   const ledger = openLedger(ledgerPath);
   const results = [];
   try {
-    if (prune) for (const f of staleExtracts(readdirSync(extractsDir), extracts, areas.map(a => a.id), overpassFull.map(overpassFullName))) { rmSync(join(extractsDir, f), {force: true}); log(`Removed unused extract ${f}`); }
+    if (prune) for (const f of staleExtracts(readdirSync(extractsDir), extracts, areas.map(a => a.id), [...overpassFull, ...orderedFull].map(overpassFullName))) { rmSync(join(extractsDir, f), {force: true}); log(`Removed unused extract ${f}`); }
     for (const r of extracts) {
       try { results.push(await fetchExtract(r, {ledger, dir: extractsDir, fetchImpl, cacheDays, log, warn, sleep})); continue; } catch (e) {
-        // Only NEW requested areas (circles) may fall back to one Overpass query each; permanent regions fail loudly.
-        const users = areas.filter(a => a.extract === r);
-        if (!users.length || !users.every(a => a.requested && a.publish?.circle)) throw e;
+        // Only NEW requested areas (circles) and small ordered full areas may fall back to one Overpass query each;
+        // permanent regions fail loudly.
+        const users = areas.filter(a => a.extract === r), fullUsers = orderedFull.filter(f => f.extract === r);
+        if (!users.length && !fullUsers.length) throw e;
+        if (users.length && !users.every(a => a.requested && a.publish?.circle)) throw e;
         warn(e.message);
+        for (const f of fullUsers) {
+          const name = overpassFullName(f), source = overpassFor(r);
+          if (existsSync(join(extractsDir, `${name}-latest.osm.pbf`)) && existsSync(join(extractsDir, `${name}.poly`))) { log(`OK: ${name} from our copy (no request)`); results.push({name, source: 'cache'}); continue; }
+          if (boxAreaKm2(f.bbox) > OVERPASS_FULL_MAX_KM2) { warn(`ordered area ${f.orderId}: ${boxAreaKm2(f.bbox).toFixed(2)} km² is too big for Overpass (max ${OVERPASS_FULL_MAX_KM2}) — waits for the extract`); results.push({name, source: 'none'}); continue; }
+          try { await fetchOverpassFull(f, {ledger, dir: extractsDir, fetchImpl, log, source}); results.push({name, source}); }
+          catch (e2) { warn(`ordered area ${f.orderId}: Overpass unavailable too (${e2.message}) — skipped this time`); results.push({name, source: 'none'}); }
+        }
         for (const a of users) {
           if (existsSync(join(extractsDir, `ovp-${a.id}-latest.osm.pbf`))) { log(`OK: ovp-${a.id} from our copy (no request)`); results.push({name: `ovp-${a.id}`, source: 'cache'}); continue; }
           try { await fetchOverpassArea(a, {ledger, dir: extractsDir, fetchImpl, log}); results.push({name: `ovp-${a.id}`, source: 'overpass-eu'}); }

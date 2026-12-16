@@ -1,2 +1,2 @@
-Generated from the private GameGIS Broker repository, commit da9484d43ab594cbfc80e3f3f7133f03597d413e.
+Generated from the private GameGIS Broker repository, commit 5cc240857a90fc283254b168487c07a3939d75b8.
 Do not edit here; changes are overwritten on the next sync.

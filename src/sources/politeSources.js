@@ -22,6 +22,8 @@ export const LIMITS = Object.freeze({
   geo2day: {host: 'geo2day.com', weekBytes: 1 * GB, dayRequests: 30, label: 'geo2day'},
   osmfr: {host: 'download.openstreetmap.fr', weekBytes: 0.5 * GB, dayRequests: 30, label: 'openstreetmap.fr'},
   'overpass-eu': {host: 'ovp.dresel.systems', dayBytes: 50 * MB, dayRequests: 20, label: 'Overpass Europe (dresel.systems)'},
+  // owner 2026-12-16: the whole world, only for small ordered full areas whose extract no source could give
+  'overpass-world': {host: 'overpass-api.de', dayBytes: 50 * MB, dayRequests: 20, label: 'Overpass API (overpass-api.de)'},
 });
 const PAUSE_LONG_H = 24, PAUSE_SHORT_H = 6, MISSING_DAYS = 30, KEEP_DAYS = 14;
 
