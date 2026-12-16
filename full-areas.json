@@ -51,6 +51,18 @@
       "addedOn": "2026-12-16",
       "frozen": true,
       "id": "ditacij-sadok-asla-224-2_55km2"
+    },
+    {
+      "orderId": "oa71d84a399",
+      "extract": "europe/spain/valencia",
+      "bbox": {
+        "south": 39.0086,
+        "west": -0.1808,
+        "north": 39.0196,
+        "east": -0.1674
+      },
+      "addedOn": "2026-12-16",
+      "frozen": true
     }
   ],
   "orders": [
@@ -66,9 +78,9 @@
     },
     {
       "orderId": "oa71d84a399",
-      "status": "NEEDS_OWNER",
+      "status": "ACCEPTED",
       "reason": [
-        "NEW_LAND"
+        "OWNER_APPROVED"
       ]
     }
   ],
