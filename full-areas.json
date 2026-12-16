@@ -64,6 +64,18 @@
       "addedOn": "2026-12-16",
       "frozen": true,
       "id": "urbanitzacio-kentucky-1_42km2"
+    },
+    {
+      "orderId": "o6540e8d9c0",
+      "extract": "russia/central-fed-district",
+      "bbox": {
+        "south": 52.6123,
+        "west": 39.549,
+        "north": 52.6173,
+        "east": 39.5624
+      },
+      "addedOn": "2026-12-16",
+      "frozen": true
     }
   ],
   "orders": [
@@ -84,9 +96,9 @@
     },
     {
       "orderId": "o6540e8d9c0",
-      "status": "NEEDS_OWNER",
+      "status": "ACCEPTED",
       "reason": [
-        "NEW_LAND"
+        "OWNER_APPROVED"
       ]
     }
   ],
