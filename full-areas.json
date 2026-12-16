@@ -81,6 +81,13 @@
       "orderId": "oa71d84a399",
       "status": "READY",
       "areaId": "urbanitzacio-kentucky-1_42km2"
+    },
+    {
+      "orderId": "o6540e8d9c0",
+      "status": "NEEDS_OWNER",
+      "reason": [
+        "NEW_LAND"
+      ]
     }
   ],
   "lands": [
@@ -127,6 +134,15 @@
         "west": 15.76036,
         "north": 53.68105,
         "east": 19.12931
+      }
+    },
+    {
+      "extract": "europe/spain/valencia",
+      "bbox": {
+        "south": 37.84341,
+        "west": -1.531649,
+        "north": 40.79328,
+        "east": 1.686396
       }
     },
     {
