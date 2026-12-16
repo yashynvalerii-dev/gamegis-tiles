@@ -165,6 +165,15 @@
         "north": 52.3865,
         "east": 40.23811
       }
+    },
+    {
+      "extract": "russia/central-fed-district",
+      "bbox": {
+        "south": 49.50446,
+        "west": 30.69976,
+        "north": 59.6533,
+        "east": 47.67023
+      }
     }
   ]
 }
