@@ -95,8 +95,8 @@
     "osmfr": {
       "days": {
         "2026-12-16": {
-          "requests": 2,
-          "bytes": 5285
+          "requests": 3,
+          "bytes": 13956
         }
       },
       "pausedUntil": null,
