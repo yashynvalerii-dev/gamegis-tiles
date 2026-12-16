@@ -38,6 +38,18 @@
       "addedOn": "2026-11-30",
       "frozen": true,
       "id": "geraaue-0_55km2"
+    },
+    {
+      "orderId": "oa6d2f89373",
+      "extract": "europe/ukraine",
+      "bbox": {
+        "south": 46.4365,
+        "west": 30.6944,
+        "north": 46.4477,
+        "east": 30.7211
+      },
+      "addedOn": "2026-12-16",
+      "frozen": true
     }
   ],
   "orders": [
@@ -45,6 +57,10 @@
       "orderId": "ocac5743989",
       "status": "READY",
       "areaId": "geraaue-0_55km2"
+    },
+    {
+      "orderId": "oa6d2f89373",
+      "status": "ACCEPTED"
     }
   ],
   "lands": [
