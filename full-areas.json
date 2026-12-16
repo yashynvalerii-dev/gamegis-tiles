@@ -79,10 +79,8 @@
     },
     {
       "orderId": "oa71d84a399",
-      "status": "ACCEPTED",
-      "reason": [
-        "OWNER_APPROVED"
-      ]
+      "status": "READY",
+      "areaId": "urbanitzacio-kentucky-1_42km2"
     }
   ],
   "lands": [
