@@ -1,0 +1,6 @@
+
+> gamegis-tiles@1.0.0 download-extract
+> node tools/downloadExtract.js --config rebuild.json --ledger source-usage.json
+
+::warning::central-fed-district: Geofabrik: connection failed (ECONNREFUSED) — paused 6 h
+FAILED: russia/central-fed-district: no source available (Geofabrik: connection failed (ECONNREFUSED) — paused 6 h; Movisda has no boundary for russia/central-fed-district; geo2day has no russia/central-fed-district; openstreetmap.fr has no russia/central-fed-district)
