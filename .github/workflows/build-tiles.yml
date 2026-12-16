@@ -198,3 +198,30 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  # Owner 2026-12-16: ordered full areas become READY right after publishing, not at the next (unpunctual) planning run.
+  # READY only when the primary site serves the area file with its published checksum; the mirror is reported only.
+  confirm:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Confirm ordered full areas on the published site
+        run: |
+          SITE="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          for i in 1 2 3 4 5 6 7 8; do
+            git pull -q origin main
+            code=0; node tools/confirmFullOrders.js --site "$SITE" --mirror https://gamegis-tiles.pages.dev/ || code=$?
+            if ! git diff --quiet full-areas.json; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -qam "full areas: orders READY after publishing (build ${{ github.run_id }})"
+              for j in 1 2 3; do git pull -q --rebase origin main && git push -q && break; sleep 5; done
+            fi
+            [ "$code" = "3" ] || exit 0
+            echo "an ordered area is built but not served yet (CDN): next look in 60 s"; sleep 60
+          done
+          echo "::warning::some ordered areas are not confirmed yet; the planner confirms them later"

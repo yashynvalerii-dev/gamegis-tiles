@@ -140,7 +140,12 @@ function finish(o, config, parts, preciseParts, regionStats, t0, log, extra = {}
     const densities = areas.map(x => x.bytes / Math.max(0.05, boxAreaKm2(x.bbox)));
     manifest.fullAreas = {version: FULL_VERSION, format: 'GAMEGIS_FULL_AREA_V1', areas,
       // for editors (client 1.9 estimateFullArea / fullAreaOrder): order statuses and what the planner checks
-      orders: config.fullOrders ?? [],
+      // an order whose area is in THIS manifest is READY here and now: the manifest is published together with the file
+      // (or not at all), so the status can never get ahead of the data, and never lags behind it
+      orders: (config.fullOrders ?? []).map(x => {
+        const a = areas.find(y => y.orderId && y.orderId === x.orderId);
+        return a ? {orderId: x.orderId, status: 'READY', areaId: a.id} : x;
+      }),
       estimate: {bytesPerKm2: Math.round(Math.max(DEFAULT_BYTES_PER_KM2, ...densities)), usedBytes, budgetBytes: BUDGET_BYTES,
         autoMaxKm2: AUTO_MAX_KM2, maxKm2: MAX_KM2, lands: config.lands ?? []}};
     // ids given to new ordered areas: written back into full-areas.json by the workflow (they never change)
