@@ -80,11 +80,11 @@
           "bytes": 1033567032
         },
         "2026-12-17": {
-          "requests": 1,
+          "requests": 3,
           "bytes": 3513475
         }
       },
-      "pausedUntil": "2026-12-16T17:21:55.959Z",
+      "pausedUntil": "2026-12-17T21:45:37.487Z",
       "pauseReason": "network ECONNREFUSED"
     },
     "overpass-eu": {
@@ -107,9 +107,13 @@
         "2026-12-16": {
           "requests": 2,
           "bytes": 0
+        },
+        "2026-12-17": {
+          "requests": 2,
+          "bytes": 0
         }
       },
-      "pausedUntil": "2026-12-16T17:46:07.888Z",
+      "pausedUntil": "2026-12-17T21:45:53.187Z",
       "pauseReason": "network ECONNREFUSED"
     }
   },
