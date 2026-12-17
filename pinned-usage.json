@@ -6,9 +6,9 @@
       "name": "Thüringen 51.00,11.00",
       "publish": {
         "circle": {
-          "lat": 50.975,
+          "lat": 51,
           "lon": 11.025,
-          "radiusKm": 6.5
+          "radiusKm": 5
         }
       },
       "addedOn": "2026-11-02",
@@ -30,5 +30,5 @@
       "lastActiveWeek": "2026-W47"
     }
   ],
-  "updatedAt": "2026-12-16T19:30:55.434Z"
+  "updatedAt": "2026-12-17T01:49:25.216Z"
 }
