@@ -80,8 +80,8 @@
           "bytes": 3513475
         },
         "2026-12-20": {
-          "requests": 4,
-          "bytes": 0
+          "requests": 5,
+          "bytes": 3513475
         }
       },
       "pausedUntil": "2026-12-20T18:38:44.997Z",
@@ -119,7 +119,7 @@
   },
   "files": {
     "geofabrik:index-v1.json": {
-      "checkedOn": "2026-12-19"
+      "checkedOn": "2026-12-20"
     },
     "extract:europe/poland/wielkopolskie": {
       "checkedOn": "2026-12-07",
