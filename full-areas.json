@@ -97,10 +97,8 @@
     },
     {
       "orderId": "o6540e8d9c0",
-      "status": "ACCEPTED",
-      "reason": [
-        "OWNER_APPROVED"
-      ]
+      "status": "READY",
+      "areaId": "skver-imeni-markova-0_5km2"
     }
   ],
   "lands": [
