@@ -112,6 +112,15 @@
       }
     },
     {
+      "extract": "europe/germany/brandenburg",
+      "bbox": {
+        "south": 51.35613,
+        "west": 11.26064,
+        "north": 53.56295,
+        "east": 14.77495
+      }
+    },
+    {
       "extract": "europe/germany/hessen",
       "bbox": {
         "south": 49.39321,

@@ -16,6 +16,21 @@
       "lastActiveWeek": "2026-W46"
     },
     {
+      "id": "req-52p03_13p77",
+      "name": "Brandenburg (mit Berlin) 52.03,13.77",
+      "extract": "europe/germany/brandenburg",
+      "publish": {
+        "circle": {
+          "lat": 52.03,
+          "lon": 13.77,
+          "radiusKm": 2
+        }
+      },
+      "addedOn": "2026-12-26",
+      "rating": 1,
+      "lastActiveWeek": "2026-W52"
+    },
+    {
       "id": "req-52p61_16p58",
       "name": "Województwo wielkopolskie<br />(Greater Poland Voivodeship) 52.61,16.58",
       "extract": "europe/poland/wielkopolskie",
@@ -92,5 +107,5 @@
     }
   ],
   "precise": [],
-  "updatedAt": "2026-11-23T13:14:56.888Z"
+  "updatedAt": "2026-12-26T14:02:47.419Z"
 }
