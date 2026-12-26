@@ -77,6 +77,17 @@
       "addedOn": "2026-12-16",
       "frozen": true,
       "id": "skver-imeni-markova-0_5km2"
+    },
+    {
+      "orderId": "o4f2cd28db0",
+      "extract": "europe/germany/brandenburg",
+      "bbox": {
+        "south": 52.0217,
+        "west": 13.7481,
+        "north": 52.0308,
+        "east": 13.7628
+      },
+      "addedOn": "2026-12-26"
     }
   ],
   "orders": [
@@ -99,6 +110,10 @@
       "orderId": "o6540e8d9c0",
       "status": "READY",
       "areaId": "skver-imeni-markova-0_5km2"
+    },
+    {
+      "orderId": "o4f2cd28db0",
+      "status": "ACCEPTED"
     }
   ],
   "lands": [
