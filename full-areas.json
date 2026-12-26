@@ -114,7 +114,8 @@
     },
     {
       "orderId": "o4f2cd28db0",
-      "status": "ACCEPTED"
+      "status": "READY",
+      "areaId": "area-1_02km2"
     }
   ],
   "lands": [
