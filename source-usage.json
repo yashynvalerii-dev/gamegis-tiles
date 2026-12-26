@@ -80,8 +80,8 @@
           "bytes": 3513475
         },
         "2026-12-26": {
-          "requests": 1,
-          "bytes": 3513475
+          "requests": 4,
+          "bytes": 302457088
         }
       },
       "pausedUntil": "2026-12-21T06:31:04.171Z",
@@ -172,6 +172,12 @@
       "source": "geofabrik",
       "md5": "7f15f4548beba98c396d9e0932b2095b",
       "downloadedAt": "2026-12-21T11:45:30.216Z"
+    },
+    "extract:europe/germany/brandenburg": {
+      "checkedOn": "2026-12-26",
+      "source": "geofabrik",
+      "md5": "a789081b8c9432fd91269c0c42563089",
+      "downloadedAt": "2026-12-26T14:04:01.908Z"
     }
   },
   "missing": {
