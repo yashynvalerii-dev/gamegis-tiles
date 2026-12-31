@@ -2,31 +2,17 @@
   "note": "Requests and bytes GameGIS Broker took from each OSM data source (polite-use journal, owner 2026-11-18).",
   "sources": {
     "movisda": {
-      "days": {
-        "2026-12-16": {
-          "requests": 1,
-          "bytes": 0
-        }
-      },
+      "days": {},
       "pausedUntil": null,
       "pauseReason": null
     },
     "geo2day": {
-      "days": {
-        "2026-12-16": {
-          "requests": 1,
-          "bytes": 0
-        }
-      },
+      "days": {},
       "pausedUntil": null,
       "pauseReason": null
     },
     "geofabrik": {
       "days": {
-        "2026-12-16": {
-          "requests": 9,
-          "bytes": 1033567032
-        },
         "2026-12-17": {
           "requests": 3,
           "bytes": 3513475
@@ -82,9 +68,13 @@
         "2026-12-30": {
           "requests": 1,
           "bytes": 3513673
+        },
+        "2026-12-31": {
+          "requests": 2,
+          "bytes": 0
         }
       },
-      "pausedUntil": "2026-12-21T06:31:04.171Z",
+      "pausedUntil": "2026-12-31T12:52:54.274Z",
       "pauseReason": "network ECONNREFUSED"
     },
     "overpass-eu": {
@@ -93,21 +83,12 @@
       "pauseReason": null
     },
     "osmfr": {
-      "days": {
-        "2026-12-16": {
-          "requests": 3,
-          "bytes": 13956
-        }
-      },
+      "days": {},
       "pausedUntil": null,
       "pauseReason": null
     },
     "overpass-world": {
       "days": {
-        "2026-12-16": {
-          "requests": 2,
-          "bytes": 0
-        },
         "2026-12-17": {
           "requests": 2,
           "bytes": 0
